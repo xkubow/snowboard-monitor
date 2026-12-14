@@ -2,7 +2,7 @@ name: Snowboard monitor
 
 on:
   schedule:
-    - cron: "0 6-21 * * *"   # každých 1 hodinu od 6-21 (GitHub to občas o pár minút oneskorí)
+    - cron: "11 6-21 * * *"   # každých 1 hodinu od 6-21 (GitHub to občas o pár minút oneskorí)
   workflow_dispatch:          # tlačidlo "Run workflow" na ručné spustenie
 
 permissions:
