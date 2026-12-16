@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import html
 import json
+import time
 import os
 import re
 import sys
@@ -56,6 +57,14 @@ CZ_DAYS = ["po", "ut", "st", "št", "pi", "so", "ne"]
 # Stiahnutie a parsovanie
 # --------------------------------------------------------------------------
 
+FETCH_ATTEMPTS = 4
+FETCH_WAIT_S = 20
+
+
+class SiteUnavailable(Exception):
+    """Stránka školy nie je dostupná (timeout, výpadok, 5xx)."""
+
+
 def fetch_week(day: date) -> str:
     params = {
         "date": day.strftime("%d-%m-%Y"),
@@ -68,14 +77,26 @@ def fetch_week(day: date) -> str:
         params["subtype"] = subtype
     else:
         params["category"] = os.environ.get("CATEGORY", "2")
-    r = requests.get(
-        BASE_URL,
-        params=params,
-        timeout=30,
-        headers={"User-Agent": "snowboard-slot-monitor (osobne pouzitie)"},
-    )
-    r.raise_for_status()
-    return r.content.decode("cp1250", errors="replace")
+
+    last_err = None
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        try:
+            r = requests.get(
+                BASE_URL,
+                params=params,
+                timeout=(15, 30),  # (pripojenie, čítanie)
+                headers={"User-Agent": "Mozilla/5.0 (snowboard-slot-monitor; osobne pouzitie)"},
+            )
+            if r.status_code >= 500:
+                raise requests.HTTPError(f"HTTP {r.status_code}")
+            r.raise_for_status()
+            return r.content.decode("cp1250", errors="replace")
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+            last_err = e
+            print(f"Pokus {attempt}/{FETCH_ATTEMPTS} zlyhal: {type(e).__name__}: {e}", file=sys.stderr)
+            if attempt < FETCH_ATTEMPTS:
+                time.sleep(FETCH_WAIT_S * attempt)
+    raise SiteUnavailable(str(last_err))
 
 
 def _px(style: str) -> int:
@@ -210,7 +231,7 @@ def diff(old: dict, new: dict) -> list[dict]:
     (deň, ktorý práve vypadol z okna / pribudol, nie je zmena).
     """
     changes = []
-    for iso in sorted(set(old) & set(new)):
+    for iso in sorted(k for k in set(old) & set(new) if not k.startswith("_")):
         o_day, n_day = old[iso], new[iso]
         for instructor in sorted(set(o_day) | set(n_day)):
             o = o_day.get(instructor, {})
@@ -308,30 +329,64 @@ def send_telegram(text: str) -> None:
 
 # --------------------------------------------------------------------------
 
+ALERT_AFTER_FAILURES = 3  # po koľkých nevydarených behoch za sebou poslať upozornenie
+
+
+def load_state(path: Path) -> dict | None:
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True),
+                    encoding="utf-8")
+
+
+def handle_unavailable(state_file: Path, old: dict | None, err: Exception) -> int:
+    """Stránka nedostupná: nehlásiť hneď, až keď to trvá viac behov."""
+    print(f"::warning::Stránka školy nie je dostupná: {err}")
+    if old is None:
+        return 0  # ešte nemáme ani prvý stav, skúsime nabudúce
+    meta = old.setdefault("_meta", {})
+    meta["failures"] = meta.get("failures", 0) + 1
+    if meta["failures"] == ALERT_AFTER_FAILURES:
+        send_telegram(f"⚠️ Monitor snowboardu sa už {ALERT_AFTER_FAILURES}× za sebou "
+                      f"nevedel pripojiť na stránku školy. Skúšam ďalej, ozvem sa, "
+                      f"keď to zase pôjde.")
+    save_state(state_file, old)
+    return 0
+
+
 def main() -> int:
     days_ahead = int(os.environ.get("DAYS_AHEAD", "14"))
     state_file = Path(os.environ.get("STATE_FILE", "state.json"))
     today = datetime.now(TZ).date()
+    old = load_state(state_file)
 
-    new = collect(today, days_ahead)
+    try:
+        new = collect(today, days_ahead)
+    except SiteUnavailable as e:
+        return handle_unavailable(state_file, old, e)
+
     n_rows = sum(len(v) for v in new.values())
     if n_rows == 0:
-        # Prázdny výsledok = stránka je dole alebo sa zmenila. Stav neprepisujeme.
+        # Stránka odpovedala, ale bez snowboardových riadkov = asi zmenila vzhľad.
         print("Nenašiel som žiadne snowboardové riadky – stav neukladám.", file=sys.stderr)
         return 1
     print(f"Načítané: {len(new)} dní, {n_rows} riadkov inštruktor×deň.")
 
-    if not state_file.exists():
+    if old is None:
         send_telegram(build_start_message(new))
     else:
-        old = json.loads(state_file.read_text(encoding="utf-8"))
+        if old.get("_meta", {}).get("failures", 0) >= ALERT_AFTER_FAILURES:
+            send_telegram("✅ Stránka školy je znova dostupná, monitor pokračuje.")
         changes = diff(old, new)
         print(f"Zmien: {len(changes)}")
         if changes:
             send_telegram(build_change_message(changes, new))
 
-    state_file.write_text(json.dumps(new, ensure_ascii=False, indent=1, sort_keys=True),
-                          encoding="utf-8")
+    save_state(state_file, new)  # bez _meta = počítadlo chýb sa vynuluje
     return 0
 
 
