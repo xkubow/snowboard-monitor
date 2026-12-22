@@ -4010,20 +4010,20 @@
     ""
    ],
    "780": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9, zdatnost: začátečník"
    ],
    "795": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9, zdatnost: začátečník"
    ],
    "810": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9, zdatnost: začátečník"
    ],
    "825": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9, zdatnost: začátečník"
    ],
    "840": [
     "reserved",
@@ -20358,8 +20358,5 @@
     ""
    ]
   }
- },
- "_meta": {
-  "failures": 1
  }
 }
