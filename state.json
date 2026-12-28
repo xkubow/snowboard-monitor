@@ -4593,26 +4593,6 @@
     "closed",
     ""
    ],
-   "1260": [
-    "closed",
-    ""
-   ],
-   "1275": [
-    "closed",
-    ""
-   ],
-   "1290": [
-    "closed",
-    ""
-   ],
-   "1305": [
-    "closed",
-    ""
-   ],
-   "1320": [
-    "closed",
-    ""
-   ],
    "420": [
     "closed",
     ""
@@ -4646,36 +4626,36 @@
     ""
    ],
    "540": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9+11, zdatnost: začátečník"
    ],
    "555": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9+11, zdatnost: začátečník"
    ],
    "570": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9+11, zdatnost: začátečník"
    ],
    "585": [
-    "free",
-    ""
+    "reserved",
+    "věk: 9+11, zdatnost: začátečník"
    ],
    "600": [
-    "free",
-    ""
+    "reserved",
+    "9 let, začátečník, Vavřínková"
    ],
    "615": [
-    "free",
-    ""
+    "reserved",
+    "9 let, začátečník, Vavřínková"
    ],
    "630": [
-    "free",
-    ""
+    "reserved",
+    "9 let, začátečník, Vavřínková"
    ],
    "645": [
     "reserved",
-    "věk: 4, zdatnost: začátečník"
+    "9 let, začátečník, Vavřínková"
    ],
    "660": [
     "reserved",
@@ -4686,11 +4666,27 @@
     "věk: 4, zdatnost: začátečník"
    ],
    "690": [
-    "free",
-    ""
+    "reserved",
+    "věk: 4, zdatnost: začátečník"
    ],
    "705": [
-    "free",
+    "reserved",
+    "věk: 4, zdatnost: začátečník"
+   ],
+   "720": [
+    "closed",
+    ""
+   ],
+   "735": [
+    "closed",
+    ""
+   ],
+   "750": [
+    "closed",
+    ""
+   ],
+   "765": [
+    "closed",
     ""
    ],
    "780": [
@@ -8146,8 +8142,5 @@
     ""
    ]
   }
- },
- "_meta": {
-  "failures": 1
  }
 }
